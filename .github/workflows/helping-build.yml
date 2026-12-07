@@ -12,24 +12,7 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Install Dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev nasm
-
-      - name: Setup Java & Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.24.0'
-          channel: 'stable'
-
-      - name: Setup Rust & NDK
-        run: |
-          rustup target add aarch64-linux-android armv7-linux-androideabi
-          cargo install cargo-ndk
-          cargo install flutter_rust_bridge_codegen --version 1.82.6
-
-      - name: Generate Bridge & Customize App
+      - name: Customize App Name, Button & Disable Disclaimer
         run: |
           python3 -c '
           import os, re
@@ -57,26 +40,11 @@ jobs:
               content = re.sub(r"int\s+_countdown\s*=\s*\d+;", "int _countdown = 0;", content)
               with open(server_page, "w") as f: f.write(content)
           '
-          cd flutter
-          flutter pub get
-          cd ..
-          flutter_rust_bridge_codegen --rust-input src/flutter_ffi.rs --dart-output flutter/lib/generated_bridge.dart || true
 
-      - name: Build Rust Core for Android
-        run: |
-          cargo ndk -t arm64-v8a -o flutter/android/app/src/main/jniLibs build --release --features flutter
-
-      - name: Build Helping APK
-        env:
-          RENDEZVOUS_SERVER: ${{ secrets.RENDEZVOUS_SERVER }}
-          RS_PUB_KEY: ${{ secrets.RS_PUB_KEY }}
-        run: |
-          cd flutter
-          flutter build apk --release --target-platform android-arm64 --dart-define=RENDEZVOUS_SERVER=$RENDEZVOUS_SERVER --dart-define=RS_PUB_KEY=$RS_PUB_KEY
-
-      - name: Upload Helping APK
-        uses: actions/upload-artifact@v4
+      - name: Run Official RustDesk Android Build
+        uses: ./.github/workflows/flutter-build.yml
         with:
-          name: Helping-Android-App
-          path: flutter/build/app/outputs/flutter-apk/app-release.apk
-          
+          upload: true
+          upload-tag: nightly
+        secrets: inherit
+        
