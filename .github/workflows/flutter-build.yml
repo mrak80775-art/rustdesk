@@ -1599,38 +1599,10 @@ jobs:
         with:
           persist-credentials: false
           submodules: recursive
-      - name: Customize Helping App
-        run: | 
-         python3 -c '
-          import os, re, glob
-
-          # 1. App ka naam Helping set karna (AndroidManifest, strings.xml aur pubspec/gradle mein)
-          for path in glob.glob("flutter/android/**/AndroidManifest.xml", recursive=True) + glob.glob("flutter/android/**/strings.xml", recursive=True) + glob.glob("flutter/android/**/build.gradle*", recursive=True):
-              with open(path, "r", encoding="utf-8", errors="ignore") as f: c = f.read()
-              c_new = c.replace("RustDesk", "Helping")
-              if c != c_new:
-                  with open(path, "w", encoding="utf-8") as f: f.write(c_new)
-
-          # 2. Share screen ko Ready karna (Saari language files mein)
-          for path in glob.glob("flutter/lib/utils/langs/*.dart"):
-              with open(path, "r", encoding="utf-8", errors="ignore") as f: c = f.read()
-              c_new = re.sub(r"([\x27\"])Share screen\1\s*:\s*([\x27\"])Share screen\2", r"\1Share screen\1: \2Ready\2", c)
-              if c != c_new:
-                  with open(path, "w", encoding="utf-8") as f: f.write(c_new)
-
-          # 3. SCAM Warning dialog aur 10s countdown ko disable karna
-          for path in glob.glob("flutter/lib/**/*.dart", recursive=True):
-              with open(path, "r", encoding="utf-8", errors="ignore") as f: c = f.read()
-              c_new = c
-              if "You May Be Being SCAMMED" in c_new or "scam" in path.lower():
-                  c_new = re.sub(r"int\s+_?countdown\s*=\s*10\s*;", "int _countdown = 0;", c_new)
-                  c_new = re.sub(r"const\s+int\s+_?countdown\s*=\s*10\s*;", "const int _countdown = 0;", c_new)
-                  c_new = re.sub(r"showScamDialog\s*\([^)]*\)\s*\{", "showScamDialog() async { return true; } void _unusedScamDialog(", c_new)
-                  c_new = re.sub(r"showDialog\s*<[^>]*>\s*\(", "Future.value(true); // ", c_new)
-              if c != c_new:
-                  with open(path, "w", encoding="utf-8") as f: f.write(c_new)
-          '
-      - name: Check JNI natives are in ffi.FFI
+         - name: Customize Helping App
+             run: python3 -c "import os,re,glob; [open(p,'w').write(open(p).read().replace('RustDesk','Helping')) for p in glob.glob('flutter/android/**/AndroidManifest.xml',recursive=True)+glob.glob('flutter/android/**/strings.xml',recursive=True)]; [open(p,'w').write(open(p).read().replace('Share screen','Ready')) for p in glob.glob('flutter/lib/utils/langs/*.dart')]; [open(p,'w').write(open(p).read().replace('int _countdown = 10;','int _countdown = 0;').replace('bool _isScamDialogShown = false;','bool _isScamDialogShown = true;')) for p in glob.glob('flutter/lib/**/*.dart',recursive=True)]"
+             
+     - name: Check JNI natives are in ffi.FFI
         # Custom clients rename com.carriez.flutter_hbb; only ffi.FFI keeps its name.
         shell: bash
         run: |
