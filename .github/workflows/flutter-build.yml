@@ -1599,9 +1599,9 @@ jobs:
         with:
           persist-credentials: false
           submodules: recursive
-       - name: Customize Helping App
-        run: |
-          python3 -c '
+      - name: Customize Helping App
+        run: | 
+         python3 -c '
           import os, re, glob
 
           # 1. App ka naam Helping set karna (AndroidManifest, strings.xml aur pubspec/gradle mein)
