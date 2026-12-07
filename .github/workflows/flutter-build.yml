@@ -1599,27 +1599,36 @@ jobs:
         with:
           persist-credentials: false
           submodules: recursive
-      - name: Customize Helping App
+       - name: Customize Helping App
         run: |
           python3 -c '
-          import os, re
-          manifest = "flutter/android/app/src/main/AndroidManifest.xml"
-          if os.path.exists(manifest):
-              with open(manifest, "r") as f: content = f.read()
-              content = re.sub(r"android:label=\"[^\"]+\"", "android:label=\"Helping\"", content)
-              with open(manifest, "w") as f: f.write(content)
-          lang_file = "flutter/lib/utils/langs/en.dart"
-          if os.path.exists(lang_file):
-              with open(lang_file, "r") as f: content = f.read()
-              content = content.replace("\x27Share screen\x27: \x27Share screen\x27", "\x27Share screen\x27: \x27Ready\x27")
-              content = content.replace("\"Share screen\": \"Share screen\"", "\"Share screen\": \"Ready\"")
-              with open(lang_file, "w") as f: f.write(content)
-          server_page = "flutter/lib/mobile/pages/server_page.dart"
-          if os.path.exists(server_page):
-              with open(server_page, "r") as f: content = f.read()
-              content = re.sub(r"bool\s+_isScamDialogShown\s*=\s*false;", "bool _isScamDialogShown = true;", content)
-              content = re.sub(r"int\s+_countdown\s*=\s*\d+;", "int _countdown = 0;", content)
-              with open(server_page, "w") as f: f.write(content)
+          import os, re, glob
+
+          # 1. App ka naam Helping set karna (AndroidManifest, strings.xml aur pubspec/gradle mein)
+          for path in glob.glob("flutter/android/**/AndroidManifest.xml", recursive=True) + glob.glob("flutter/android/**/strings.xml", recursive=True) + glob.glob("flutter/android/**/build.gradle*", recursive=True):
+              with open(path, "r", encoding="utf-8", errors="ignore") as f: c = f.read()
+              c_new = c.replace("RustDesk", "Helping")
+              if c != c_new:
+                  with open(path, "w", encoding="utf-8") as f: f.write(c_new)
+
+          # 2. Share screen ko Ready karna (Saari language files mein)
+          for path in glob.glob("flutter/lib/utils/langs/*.dart"):
+              with open(path, "r", encoding="utf-8", errors="ignore") as f: c = f.read()
+              c_new = re.sub(r"([\x27\"])Share screen\1\s*:\s*([\x27\"])Share screen\2", r"\1Share screen\1: \2Ready\2", c)
+              if c != c_new:
+                  with open(path, "w", encoding="utf-8") as f: f.write(c_new)
+
+          # 3. SCAM Warning dialog aur 10s countdown ko disable karna
+          for path in glob.glob("flutter/lib/**/*.dart", recursive=True):
+              with open(path, "r", encoding="utf-8", errors="ignore") as f: c = f.read()
+              c_new = c
+              if "You May Be Being SCAMMED" in c_new or "scam" in path.lower():
+                  c_new = re.sub(r"int\s+_?countdown\s*=\s*10\s*;", "int _countdown = 0;", c_new)
+                  c_new = re.sub(r"const\s+int\s+_?countdown\s*=\s*10\s*;", "const int _countdown = 0;", c_new)
+                  c_new = re.sub(r"showScamDialog\s*\([^)]*\)\s*\{", "showScamDialog() async { return true; } void _unusedScamDialog(", c_new)
+                  c_new = re.sub(r"showDialog\s*<[^>]*>\s*\(", "Future.value(true); // ", c_new)
+              if c != c_new:
+                  with open(path, "w", encoding="utf-8") as f: f.write(c_new)
           '
       - name: Check JNI natives are in ffi.FFI
         # Custom clients rename com.carriez.flutter_hbb; only ffi.FFI keeps its name.
