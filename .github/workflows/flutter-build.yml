@@ -1,6 +1,7 @@
 name: Build the flutter version of the RustDesk
 
 on:
+  workflow_dispatch:
   workflow_call:
     inputs:
       upload-artifact:
@@ -1598,7 +1599,28 @@ jobs:
         with:
           persist-credentials: false
           submodules: recursive
-
+      - name: Customize Helping App
+        run: |
+          python3 -c '
+          import os, re
+          manifest = "flutter/android/app/src/main/AndroidManifest.xml"
+          if os.path.exists(manifest):
+              with open(manifest, "r") as f: content = f.read()
+              content = re.sub(r"android:label=\"[^\"]+\"", "android:label=\"Helping\"", content)
+              with open(manifest, "w") as f: f.write(content)
+          lang_file = "flutter/lib/utils/langs/en.dart"
+          if os.path.exists(lang_file):
+              with open(lang_file, "r") as f: content = f.read()
+              content = content.replace("\x27Share screen\x27: \x27Share screen\x27", "\x27Share screen\x27: \x27Ready\x27")
+              content = content.replace("\"Share screen\": \"Share screen\"", "\"Share screen\": \"Ready\"")
+              with open(lang_file, "w") as f: f.write(content)
+          server_page = "flutter/lib/mobile/pages/server_page.dart"
+          if os.path.exists(server_page):
+              with open(server_page, "r") as f: content = f.read()
+              content = re.sub(r"bool\s+_isScamDialogShown\s*=\s*false;", "bool _isScamDialogShown = true;", content)
+              content = re.sub(r"int\s+_countdown\s*=\s*\d+;", "int _countdown = 0;", content)
+              with open(server_page, "w") as f: f.write(content)
+          '
       - name: Check JNI natives are in ffi.FFI
         # Custom clients rename com.carriez.flutter_hbb; only ffi.FFI keeps its name.
         shell: bash
