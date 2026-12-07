@@ -41,10 +41,20 @@ jobs:
               with open(server_page, "w") as f: f.write(content)
           '
 
-      - name: Run Official RustDesk Android Build
-        uses: ./.github/workflows/flutter-build.yml
+      - name: Build Using Official RustDesk Android Script
+        env:
+          RENDEZVOUS_SERVER: ${{ secrets.RENDEZVOUS_SERVER }}
+          RS_PUB_KEY: ${{ secrets.RS_PUB_KEY }}
+        run: |
+          chmod +x flutter/build_android.sh || true
+          bash .github/workflows/build_android_deps.sh || true
+          cd flutter
+          flutter pub get
+          flutter build apk --release --target-platform android-arm64 --dart-define=RENDEZVOUS_SERVER=$RENDEZVOUS_SERVER --dart-define=RS_PUB_KEY=$RS_PUB_KEY
+
+      - name: Upload Helping APK
+        uses: actions/upload-artifact@v4
         with:
-          upload: true
-          upload-tag: nightly
-        secrets: inherit
-        
+          name: Helping-Android-App
+          path: flutter/build/app/outputs/flutter-apk/app-release.apk
+          
