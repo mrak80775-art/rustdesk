@@ -18,8 +18,9 @@ jobs:
         run: |
           find flutter/android -type f \( -name "AndroidManifest.xml" -o -name "strings.xml" \) -exec sed -i 's/RustDesk/Helping/g' {} +
           find flutter/lib -type f -name "*.dart" -exec sed -i 's/Share screen/Ready/g' {} +
-          find flutter/lib -type f -name "*.dart" -exec sed -i 's/int _countdown = 10/int _countdown = 0/g; s/bool _isScamDialogShown = false/bool _isScamDialogShown = true/g; s/isScamDialogShown = false/isScamDialogShown = true/g' {} +
-
+          find flutter/lib -type f -name "*.dart" -exec sed -i "s/'RustDesk'/'Helping'/g; s/\"RustDesk\"/\"Helping\"/g" {} +
+          find flutter/lib -type f -name "*.dart" -exec sed -i 's/You May Be Being SCAMMED!/HIDDEN_SCAM/g' {} +
+           find flutter/lib -type f -name "*.dart" -exec sed -i 's/int _countdown = [0-9]\+/int _countdown = 0/g; s/countdown = [0-9]\+/countdown = 0/g; s/isScamDialogShown = false/isScamDialogShown = true/g; s/_isScamDialogShown = false/_isScamDialogShown = true/g' {} +
       - name: Install Dependencies
         run: |
           sudo apt-get update
