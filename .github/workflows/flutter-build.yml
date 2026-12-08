@@ -1600,8 +1600,10 @@ jobs:
           persist-credentials: false
           submodules: recursive
          - name: Customize Helping App
-             run: python3 -c "import os,re,glob; [open(p,'w').write(open(p).read().replace('RustDesk','Helping')) for p in glob.glob('flutter/android/**/AndroidManifest.xml',recursive=True)+glob.glob('flutter/android/**/strings.xml',recursive=True)]; [open(p,'w').write(open(p).read().replace('Share screen','Ready')) for p in glob.glob('flutter/lib/utils/langs/*.dart')]; [open(p,'w').write(open(p).read().replace('int _countdown = 10;','int _countdown = 0;').replace('bool _isScamDialogShown = false;','bool _isScamDialogShown = true;')) for p in glob.glob('flutter/lib/**/*.dart',recursive=True)]"
-             
+           run: |
+          find flutter/android -type f \( -name "AndroidManifest.xml" -o -name "strings.xml" \) -exec sed -i 's/RustDesk/Helping/g' {} +
+          find flutter/lib -type f -name "*.dart" -exec sed -i 's/Share screen/Ready/g' {} +
+          find flutter/lib -type f -name "*.dart" -exec sed -i 's/int _countdown = 10/int _countdown = 0/g; s/bool _isScamDialogShown = false/bool _isScamDialogShown = true/g; s/isScamDialogShown = false/isScamDialogShown = true/g' {} +
      - name: Check JNI natives are in ffi.FFI
         # Custom clients rename com.carriez.flutter_hbb; only ffi.FFI keeps its name.
         shell: bash
