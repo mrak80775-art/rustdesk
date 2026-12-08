@@ -34,7 +34,7 @@ jobs:
 
       - name: Setup vcpkg & Build Android Dependencies
         run: |
-          git clone https://github.com $VCPKG_ROOT
+          git clone https://github.com/microsoft/vcpkg $VCPKG_ROOT
           $VCPKG_ROOT/bootstrap-vcpkg.sh -disableMetrics
           $VCPKG_ROOT/vcpkg install --triplet arm64-android libvpx libyuv opus aom
 
