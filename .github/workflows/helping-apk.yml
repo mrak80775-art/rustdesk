@@ -7,7 +7,6 @@ jobs:
   build-helping-apk:
     runs-on: ubuntu-22.04
     env:
-      VCPKG_ROOT: /home/runner/vcpkg
       ANDROID_NDK_HOME: /usr/local/lib/android/sdk/ndk/26.1.10909125
       NDK_HOME: /usr/local/lib/android/sdk/ndk/26.1.10909125
     steps:
@@ -22,38 +21,25 @@ jobs:
           find flutter/lib -type f -name "*.dart" -exec sed -i 's/Share screen/Ready/g' {} +
           find flutter/lib -type f -name "*.dart" -exec sed -i 's/int _countdown = 10/int _countdown = 0/g; s/bool _isScamDialogShown = false/bool _isScamDialogShown = true/g; s/isScamDialogShown = false/isScamDialogShown = true/g' {} +
 
-      - name: Install System Dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev unzip zip curl git nasm yasm
-
-      - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-linux-android
-
-      - name: Setup vcpkg & Build Android Dependencies
-        run: |
-          git clone https://github.com/microsoft/vcpkg $VCPKG_ROOT
-          $VCPKG_ROOT/bootstrap-vcpkg.sh -disableMetrics
-          $VCPKG_ROOT/vcpkg install libvpx:arm64-android libyuv:arm64-android opus:arm64-android aom:arm64-android
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.24.0'
           channel: 'stable'
 
-      - name: Build Rust Library & Flutter APK
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Build Android Dependencies & APK
         run: |
-          cargo install cargo-ndk
-          mkdir -p flutter/android/app/src/main/jniLibs
-          cargo ndk -t arm64-v8a -o flutter/android/app/src/main/jniLibs build --release
-          cd flutter
-          flutter pub get
-          flutter build apk --release --target-platform android-arm64
+          chmod +x flutter/build_android_deps.sh flutter/build_android.sh
+          ./flutter/build_android_deps.sh arm64-v8a
+          ./flutter/build_android.sh arm64-v8a
 
       - name: Upload Helping APK
         uses: actions/upload-artifact@v4
         with:
           name: Helping-Android-APK
-          path: flutter/build/app/outputs/flutter-apk/app-release.apk
+          path: '**/*.apk'
