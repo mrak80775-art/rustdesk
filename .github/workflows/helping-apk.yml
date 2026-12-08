@@ -6,10 +6,6 @@ on:
 jobs:
   build-helping-apk:
     runs-on: ubuntu-22.04
-    env:
-      ANDROID_NDK_HOME: /usr/local/lib/android/sdk/ndk/26.1.10909125
-      ANDROID_NDK_ROOT: /usr/local/lib/android/sdk/ndk/26.1.10909125
-      NDK_HOME: /usr/local/lib/android/sdk/ndk/26.1.10909125
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -22,24 +18,36 @@ jobs:
           find flutter/lib -type f -name "*.dart" -exec sed -i 's/Share screen/Ready/g' {} +
           find flutter/lib -type f -name "*.dart" -exec sed -i 's/int _countdown = 10/int _countdown = 0/g; s/bool _isScamDialogShown = false/bool _isScamDialogShown = true/g; s/isScamDialogShown = false/isScamDialogShown = true/g' {} +
 
-      - name: Install System Dependencies
+      - name: Install Dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev unzip zip curl git nasm yasm llvm-dev libclang-dev
 
-      - name: Setup vcpkg
-        uses: lukka/run-vcpkg@v11
+      - name: Setup NDK 25
+        uses: nttld/setup-ndk@v1
+        id: setup-ndk
         with:
-          vcpkgDirectory: /home/runner/vcpkg
-
-      - name: Build Android Dependencies
-        run: |
-          bash flutter/build_android_deps.sh arm64-v8a
+          ndk-version: r25c
+          add-to-path: true
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android
+
+      - name: Setup vcpkg
+        uses: lukka/run-vcpkg@v11
+        with:
+          vcpkgDirectory: /home/runner/vcpkg
+          vcpkgGitCommitId: 2024.04.26
+
+      - name: Build Android Dependencies
+        env:
+          ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
+          ANDROID_NDK_ROOT: ${{ steps.setup-ndk.outputs.ndk-path }}
+          NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
+        run: |
+          bash flutter/build_android_deps.sh arm64-v8a
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -48,6 +56,10 @@ jobs:
           channel: 'stable'
 
       - name: Build Rust Library & Flutter APK
+        env:
+          ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
+          ANDROID_NDK_ROOT: ${{ steps.setup-ndk.outputs.ndk-path }}
+          NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
         run: |
           cargo install cargo-ndk --locked
           cargo install flutter_rust_bridge_codegen --version 1.80.1 --features uuid --locked
