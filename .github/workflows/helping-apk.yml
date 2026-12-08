@@ -1,0 +1,46 @@
+name: Build Helping Android APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Customize Helping App
+        run: |
+          find flutter/android -type f \( -name "AndroidManifest.xml" -o -name "strings.xml" \) -exec sed -i 's/RustDesk/Helping/g' {} +
+          find flutter/lib -type f -name "*.dart" -exec sed -i 's/Share screen/Ready/g' {} +
+          find flutter/lib -type f -name "*.dart" -exec sed -i 's/int _countdown = 10/int _countdown = 0/g; s/bool _isScamDialogShown = false/bool _isScamDialogShown = true/g; s/isScamDialogShown = false/isScamDialogShown = true/g' {} +
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.0'
+          channel: 'stable'
+
+      - name: Setup Rust & NDK
+        uses: actions-rs/toolchain@v1
+        with:
+          toolchain: stable
+          target: aarch64-linux-android
+          override: true
+
+      - name: Build Helping APK
+        run: |
+          sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev unzip
+          cargo install cargo-ndk
+          cd flutter && flutter pub get
+          cd .. && cargo ndk -t arm64-v8a -o flutter/android/app/src/main/jniLibs build --release
+          cd flutter && flutter build apk --release --target-platform android-arm64
+
+      - name: Upload Helping APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Helping-Android-APK
+          path: flutter/build/app/outputs/flutter-apk/app-release.apk
