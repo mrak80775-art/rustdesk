@@ -6,6 +6,8 @@ on:
 jobs:
   build-helping-apk:
     runs-on: ubuntu-22.04
+    env:
+      GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx4g
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
