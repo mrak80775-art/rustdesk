@@ -28,8 +28,7 @@ jobs:
                   c_new = re.sub(r"isScamDialogShown\s*=\s*false", "isScamDialogShown = true", c_new)
                   open(p, "w").write(c_new)
                   print("SCAM PATCHED:", p)
-          '
-          '
+                      '
       - name: Install Dependencies
         run: |
           sudo apt-get update
