@@ -22,12 +22,19 @@ jobs:
           import glob, re
           for p in glob.glob("flutter/lib/**/*.dart", recursive=True):
               c = open(p).read()
-              if "SCAMMED" in c or "scam" in p.lower() or "showScam" in c:
-                  c_new = re.sub(r"Future<bool>\s+showScamDialog\s*\([^)]*\)\s*async\s*\{", "Future<bool> showScamDialog(dynamic context) async { return true;", c)
-                  c_new = re.sub(r"bool\s+shouldShowScamDialog\s*\([^)]*\)\s*\{", "bool shouldShowScamDialog() { return false;", c_new)
+              if "SCAMMED" in c or "scam" in p.lower() or "server_page.dart" in p:
+                  for i, line in enumerate(c.splitlines(), 1):
+                      if "scam" in line.lower() or "dialog" in line.lower():
+                          print(f"{p}:{i}: {line}")
+                  c_new = re.sub(r"bool\s+_?isScamDialogShown\s*=\s*false", "bool _isScamDialogShown = true", c)
                   c_new = re.sub(r"isScamDialogShown\s*=\s*false", "isScamDialogShown = true", c_new)
-                  open(p, "w").write(c_new)
-                  print("SCAM PATCHED:", p)
+                  c_new = re.sub(r"int\s+_?countdown\s*=\s*[0-9]+", "int _countdown = 0", c_new)
+                  c_new = re.sub(r"const\s+int\s+_?countdown\s*=\s*[0-9]+", "const int _countdown = 0", c_new)
+                  c_new = re.sub(r"showScamDialog\s*\([^)]*\)\s*async\s*\{", "showScamDialog(dynamic context, [dynamic a, dynamic b]) async { return true;", c_new)
+                  c_new = re.sub(r"showScamDialog\s*\([^)]*\)\s*\{", "showScamDialog(dynamic context, [dynamic a, dynamic b]) { return Future.value(true);", c_new)
+                  if c != c_new:
+                      open(p, "w").write(c_new)
+                      print("PATCHED:", p)
                       '
       - name: Install Dependencies
         run: |
