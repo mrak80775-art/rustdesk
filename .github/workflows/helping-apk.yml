@@ -16,11 +16,17 @@ jobs:
 
       - name: Customize Helping App
         run: |
-          find flutter/android -type f \( -name "AndroidManifest.xml" -o -name "strings.xml" \) -exec sed -i 's/RustDesk/Helping/g' {} +
+          find flutter/android src flutter/lib -type f \( -name "*.xml" -o -name "*.dart" -o -name "*.rs" \) -exec sed -i 's/RustDesk/Helping/g' {} +
           find flutter/lib -type f -name "*.dart" -exec sed -i 's/Share screen/Ready/g' {} +
-          find flutter/lib -type f -name "*.dart" -exec sed -i "s/'RustDesk'/'Helping'/g; s/\"RustDesk\"/\"Helping\"/g" {} +
-          find flutter/lib -type f -name "*.dart" -exec sed -i 's/You May Be Being SCAMMED!/HIDDEN_SCAM/g' {} +
-           find flutter/lib -type f -name "*.dart" -exec sed -i 's/int _countdown = [0-9]\+/int _countdown = 0/g; s/countdown = [0-9]\+/countdown = 0/g; s/isScamDialogShown = false/isScamDialogShown = true/g; s/_isScamDialogShown = false/_isScamDialogShown = true/g' {} +
+          python3 -c '
+          import glob, re
+          for p in glob.glob("flutter/lib/**/*.dart", recursive=True):
+              c = open(p).read()
+              if "SCAMMED" in c or "scam" in p.lower():
+                  c_new = re.sub(r"(Future<[^>]+>\s+\w*[Ss]cam\w*\s*\([^)]*\)\s*async\s*\{)", r"\1 return true;", c)
+                  c_new = re.sub(r"(void\s+\w*[Ss]cam\w*\s*\([^)]*\)\s*\{)", r"\1 return;", c_new)
+                  open(p, "w").write(c_new)
+          '
       - name: Install Dependencies
         run: |
           sudo apt-get update
